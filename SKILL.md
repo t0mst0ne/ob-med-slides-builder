@@ -66,7 +66,9 @@ uv run --with pymupdf python3 ~/.gemini/config/skills/ob-med-slides-builder/scri
    - 直接復用步驟 1 已生成的各頁 `slide_XX.mp3` 與 `slide_XX.srt`。
    - 使用 Chrome headless（`--headless=new --virtual-time-budget=1200 --window-size=1920,1080`）將各頁 HTML（自動隱藏互動控制列）渲染為 1920×1080 PNG。
    - 使用 `ffmpeg` 合成 1920×1080 H.264 + AAC 192k + 淡入淡出轉場 + 內嵌 `mov_text` 繁體中文字幕軌之 `.mp4`，並另存獨立 `.srt` 字幕檔。
-   - **封面第一幀規範（避免黑屏縮圖）**：第 1 頁（`idx == 1`）**禁止**使用從黑畫面淡入（不加 `fade=t=in`），確保影片 `t=0` 與平台縮圖一開頭即直接呈現第 1 張投影片封面；僅自第 2 頁起套用淡入轉場。
+   - **封面第一幀規範（徹底消除 macOS QuickTime / Finder 黑屏）**：
+     - 第 1 頁（`idx == 1`）**禁止**使用從黑畫面淡入（不加 `fade=t=in`），僅自第 2 頁起套用淡入轉場。
+     - 編碼與合併時強制使用 `-bf 0`（關閉 B-frame 避免負 DTS）、`-vf "setpts=PTS-STARTPTS"`、`-af "asetpts=PTS-STARTPTS"`、`-use_editlist 0` 與 `-movflags +faststart`，並以 `ffprobe` 驗證視訊與音訊軌皆為 **`start_pts=0`、`start_time=0.000000`、`dts_time=0.000000`**，確保 QuickTime Player、Finder 縮圖與 YouTube 在 `t=0` 瞬間即顯示第 1 張投影片封面。
 3. **PowerPoint 簡報（若需要 `.pptx`）**：使用 `uv run --with python-pptx --with pillow` 生成 16:9 簡報，鎖定圖片原始長寬比並執行邊界／文字溢位自動稽核。
 
 ### Step 5：品質檢查與出處清單
